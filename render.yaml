@@ -1,0 +1,71 @@
+# ---------------------------------------------------------------------------
+# AYHAM CINEMA - Render Blueprint (https://render.com/docs/blueprint-spec)
+#
+# Deploy: push this repository to GitHub/GitLab, then in Render choose
+#   New + -> Blueprint -> pick the repo -> Apply.
+# Or create a Web Service manually with the same build/start commands and env.
+#
+# The app is a single Node.js web service that serves the built React client,
+# the REST API and Socket.IO (WebSocket signaling) on the same HTTPS origin.
+# Browsers automatically use wss://<your-service>.onrender.com for signaling.
+# WebRTC media (watch-together video/audio and in-room calls) flows directly
+# between participants and never passes through Render unless you add a TURN
+# relay for strict networks.
+# ---------------------------------------------------------------------------
+services:
+  - type: web
+    name: ayham-cinema
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeploy: true
+    # Dev dependencies (vite, typescript) are required to build. Render sets
+    # NODE_ENV=production, which would otherwise make npm skip dev packages.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      # Production mode enables HSTS + the strict same-origin origin policy.
+      - key: NODE_ENV
+        value: production
+      # Node.js 24 LTS (tested on 24.20.0); Render resolves the latest 24.x.
+      - key: NODE_VERSION
+        value: 24.x
+      # Render terminates TLS at its proxy; trust X-Forwarded-For for rate limiting.
+      # PORT and HOST are provided by Render (PORT is assigned automatically).
+      - key: TRUST_PROXY
+        value: "1"
+      # The desktop build tooling is not needed on the server.
+      - key: ELECTRON_SKIP_BINARY_DOWNLOAD
+        value: "1"
+      # CLIENT_ORIGINS can stay unset: same-origin requests (your onrender.com
+      # URL or a custom domain attached to this service) and the Electron app
+      # (app://ayham-cinema) are always allowed. Only add it if you host the
+      # client on a different origin, e.g. https://cinema.example.com.
+      # - key: CLIENT_ORIGINS
+      #   value: https://cinema.example.com
+      #
+      # Optional TURN relay for viewers behind symmetric NAT / CGNAT / strict
+      # firewalls. STUN works for most home networks. Render web services only
+      # expose HTTP(S)/WebSocket ports, so TURN must be an external coturn
+      # (e.g. a small VPS) or a managed TURN provider. Set these in the Render
+      # dashboard (sync: false keeps secrets out of git). Leave empty to run
+      # STUN-only. The server startup warning about a missing TURN relay is
+      # expected and harmless for STUN-only deployments.
+      - key: TURN_URLS
+        sync: false
+      - key: TURN_SECRET
+        sync: false
+      # Fallback TURN auth (only when TURN_SECRET is empty):
+      # - key: TURN_USERNAME
+      #   sync: false
+      # - key: TURN_CREDENTIAL
+      #   sync: false
+      # Optional room/ICE tuning (defaults shown in .env.example):
+      # - key: MAX_ROOMS
+      #   value: "500"
+      # - key: MAX_ROOM_PARTICIPANTS
+      #   value: "8"
+      # - key: STUN_URLS
+      #   value: stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302,stun:stun.cloudflare.com:3478

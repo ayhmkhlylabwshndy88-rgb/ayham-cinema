@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+client/dist/
+server/dist/
+release/
+dist/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+client/.env
+server/.env
+
+# Test output
+test-results/
+playwright-report/
+blob-report/
+tests/fixtures/*.mp4
+tests/fixtures/*.webm
+!tests/fixtures/README.md
+
+# Logs
+*.log
+npm-debug.log*
+logs/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
